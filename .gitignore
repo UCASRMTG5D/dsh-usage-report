@@ -1,0 +1,11 @@
+# Generated reports, evidence and sample output (contain real session data)
+/output/
+
+# Internal handover / working notes (not part of the skill)
+/交接文档-*.md
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*~

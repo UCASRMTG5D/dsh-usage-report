@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.dsh/skills/dsh-usage-report/insights.schema.json",
+  "title": "DSH Usage Report — AI insights.json (v2)",
+  "description": "AI 审计师对 evidence.json / evidence.md 的语义分析。v2 起，第四章（第 4–5 页）由 economics 自主组织：你读完证据后决定标题、议题、顺序、数量与取舍。所有 S 编号引用当期会话，由 render.mjs 再做存在性校验。不要将 metrics 已算出的数字改写成另一个口径。v1 的 contextAudit / *Audit 字段仍可被 render.mjs 读取（按固定主题展示），但新报告请写 v2。",
+  "type": "object",
+  "required": [
+    "version", "headline", "verdict", "themes", "techStack",
+    "promptEvolution", "openLoops", "economics", "rework",
+    "promptLibrary", "actions"
+  ],
+  "properties": {
+    "version": { "enum": [1, 2], "description": "新文件写 2。" },
+    "headline": { "type": "string", "minLength": 1, "description": "一句话结论；会出现在封面和末页评分卡。" },
+    "verdict": {
+      "type": "object",
+      "required": ["score", "summary"],
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 100, "description": "Token 性价比评分，0–100；评分依据写在 summary 里。" },
+        "grade": { "type": "string", "description": "可选等级，如“B · 有明确杠杆”。" },
+        "summary": { "type": "string", "minLength": 1, "description": "2–3 句：主要省在哪、漏在哪、最值得做什么。" }
+      }
+    },
+    "timeNote": { "type": "string", "description": "可选；放在时间节律页的审计师批注，需由数据解释峰谷/工作日差异。" },
+    "themes": {
+      "type": "array", "minItems": 1, "maxItems": 5,
+      "description": "核心领域分布。share 按“人轮数”或任务量归因，总和归一到 100；规则由审计师写明并在 description 体现。",
+      "items": {
+        "type": "object",
+        "required": ["name", "share"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "share": { "type": "number", "minimum": 0, "maximum": 100 },
+          "description": { "type": "string", "description": "一句判断，给出任务对象，而不只是抽象类别。" },
+          "evidence": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "techStack": {
+      "type": "array", "maxItems": 10,
+      "description": "高频技术栈 Top 10，按任务提及频度/项目核心性排序。name 应可读，避免把产品名截成只剩厂商。",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "note": { "type": "string", "description": "可选一行说明（会显示在名称右侧）。" }
+        }
+      }
+    },
+    "promptEvolution": {
+      "type": "object",
+      "required": ["verdict"],
+      "properties": {
+        "verdict": { "type": "string", "minLength": 1, "description": "对前后半段提问颗粒度、上下文携带和任务复杂度的判断。" },
+        "early": { "type": "string", "description": "前半段具体表现，按 metrics.promptEvolution 的分界日。" },
+        "late": { "type": "string", "description": "后半段具体表现。" },
+        "advice": { "type": "string" }
+      }
+    },
+    "openLoops": {
+      "type": "array", "maxItems": 4,
+      "description": "未闭环事项。必须区分“确定的未完成”与“可能只是日志缺失”；不要只有待办清单式的复述。",
+      "items": {
+        "type": "object",
+        "required": ["title", "detail"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "status": { "type": "string", "description": "如“待验证”“待确认”“待核对”；默认“未闭环”。" },
+          "detail": { "type": "string", "minLength": 1, "description": "事实、来源证据与不确定性。" },
+          "next": { "type": "string" },
+          "evidence": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "economics": {
+      "type": "object",
+      "description": "第四章（第 4–5 页）：本期使用习惯的自主复盘。你决定小标题、分节、数量、顺序与取舍，脚本只负责排版与把数据核对清楚。可以只写一条发现，可以写一条“不用改”；没有证据的议题不写。",
+      "required": ["context"],
+      "properties": {
+        "headline": { "type": "string", "minLength": 1, "description": "第 5 页的主标题，自己拟（≤24 字较好）。" },
+        "sub": { "type": "string", "description": "第 5 页副标题：一句话说明这一页在回答什么。" },
+        "intro": { "type": "string", "description": "第 5 页开头的总览（可选）：先说这一期的整体判断与为什么只讲这几件事。" },
+        "note": { "type": "string", "description": "第 5 页底部口径注记（可选）：任何需要读者知道的边界。" },
+        "context": {
+          "type": "object",
+          "description": "第 4 页：上下文观察。固定体检指标由 metrics.context 自动渲染；你写本页判断、强调数据与处置建议。",
+          "required": ["headline"],
+          "properties": {
+            "headline": { "type": "string", "minLength": 1, "description": "本页主标题，由你定（例：“不是聊得久，是单轮工具循环把上下文滚到 200K–300K”）。它会被放在页面顶部作为醒目判断。" },
+            "intro": { "type": "string", "description": "本页判断的正文：解释 >15 轮 / >32K / >64K / 峰值意味着什么，哪些是必要上下文、哪些被浪费，依据是什么。" },
+            "metrics": {
+              "type": "array", "maxItems": 4, "items": { "enum": ["ctx.over15", "ctx.over32", "ctx.over64", "ctx.peak", "cache.hit", "cache.read", "health.failedTools", "health.turnErrors", "health.headerChanges", "tools.write", "tools.output", "tools.edit", "tools.ask", "model.paid"] },
+              "description": "可选：在顶部指标条里强调哪 4 个以内的硬指标（值由脚本从 metrics 取，不能改写）。省略则显示四项上下文体检。"
+            },
+            "stats": {
+              "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/stat" },
+              "description": "可选：你从证据里提炼的 1–4 个关键数字，显示为并列数字卡。每个都要能在 metrics/evidence 中找到依据。"
+            },
+            "cuts": {
+              "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/cut" },
+              "description": "可选，0–4 条：值得写下来的处置建议——具体到某会话节点的新会话开场白，或值得改的做法。没有具体节点就不写，不要为凑数编造。"
+            },
+            "note": { "type": "string", "description": "本页底部口径注记（可选）。" }
+          }
+        },
+        "practices": {
+          "type": "array", "maxItems": 6,
+          "description": "第 5 页的议题列表，0–6 项，按重要性排序。每个议题是你自己命名与判断的一条发现；传统上被检查过的模型选型、代码投喂、整文件重写、缓存前缀只是候选素材，不是必须出现的槽位。",
+          "items": { "$ref": "#/$defs/practice" }
+        }
+      }
+    },
+    "rework": {
+      "type": "array", "maxItems": 2,
+      "description": "低效拉扯复盘；原话必须是 evidence 里真实出现的节选，不得改写。",
+      "items": {
+        "type": "object",
+        "required": ["issue", "original", "better"],
+        "properties": {
+          "issue": { "type": "string", "minLength": 1 },
+          "original": { "type": "string", "minLength": 1 },
+          "better": { "type": "string", "minLength": 1 },
+          "why": { "type": "string", "description": "可选：为什么原话导致返工/多轮消耗。" },
+          "evidence": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "promptLibrary": {
+      "type": "array", "maxItems": 3,
+      "description": "从历史提问提炼的可复用 Prompt（2–3 个），必须带占位符和验收要求。",
+      "items": {
+        "type": "object",
+        "required": ["name", "when", "template", "why"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "when": { "type": "string", "minLength": 1 },
+          "template": { "type": "string", "minLength": 1 },
+          "why": { "type": "string", "minLength": 1 },
+          "evidence": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "actions": {
+      "type": "array", "minItems": 1, "maxItems": 3,
+      "description": "下阶段核心提效动作；只留最重要的 1–3 条，必须可执行、可验证。",
+      "items": {
+        "type": "object",
+        "required": ["action", "detail", "impact"],
+        "properties": {
+          "action": { "type": "string", "minLength": 1 },
+          "detail": { "type": "string", "minLength": 1 },
+          "impact": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "handwritePrompts": {
+      "type": "array", "maxItems": 6,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "可选：A4 手写复盘栏上的引导问题；不足 6 条会用默认问题补齐。"
+    },
+    "contextAudit": { "$ref": "#/$defs/legacyContextAudit" },
+    "modelAudit": { "$ref": "#/$defs/legacyAudit" },
+    "feedingAudit": { "$ref": "#/$defs/legacyAudit" },
+    "outputAudit": { "$ref": "#/$defs/legacyAudit" },
+    "cacheAudit": { "$ref": "#/$defs/legacyAudit" }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^S[1-9][0-9]*$" },
+      "description": "当期 metrics.sessions 里的 ref（S1 起，按账本费用降序）；存在性由渲染器校验。"
+    },
+    "stat": {
+      "type": "object",
+      "required": ["value", "label"],
+      "description": "一个由你强调的数字。value 是短字符串（如“66.5%”“¥0.83”“5 个会话 · 7 次”），label 说明它是什么。",
+      "properties": {
+        "value": { "type": "string", "minLength": 1, "description": "醒目数字（短，≤14 字）。" },
+        "label": { "type": "string", "minLength": 1, "description": "这个数字是什么（≤24 字）。" },
+        "sub": { "type": "string", "description": "可选一行补充：口径、对照或来源会话。" },
+        "tone": { "enum": ["safe", "info", "warn", "crit"], "description": "可选强调色：safe 绿 / info 蓝 / warn 橙 / crit 红。" }
+      }
+    },
+    "cut": {
+      "type": "object",
+      "required": ["node", "why"],
+      "description": "下文中值得写出来的一个处置点：新开会话的时机与可直接粘贴的开场白，或者一条留在原会话里的做法（kind=reuse）。",
+      "properties": {
+        "ref": { "type": "string", "pattern": "^S[1-9][0-9]*$", "description": "一个具体会话 ref；建议必填。" },
+        "kind": { "enum": ["new-chat", "reuse"], "description": "new-chat（默认）：在节点新开会话；reuse：会话不必切，但做法要改。" },
+        "title": { "type": "string", "description": "可选短标题（≤18 字），如“为接替爆掉的会话而开，自己也爆了”。" },
+        "node": { "type": "string", "minLength": 1, "description": "具体节点，如“第 3 轮后 / 第 4 轮做 GUI 前”“第 1 轮工具循环内 · 上下文越过约 200K 时”。" },
+        "why": { "type": "string", "minLength": 1, "description": "引具体 token/调用/话题切换事实，说明为什么这里是转折点。" },
+        "newChatPrompt": { "type": "string", "description": "kind=new-chat 时必填：可独立粘贴的新会话开场白（目标、已知事实、范围/行号、验收、禁止重走的路）。kind=reuse 时可选：在原会话里该怎么说/怎么做。" }
+      }
+    },
+    "practice": {
+      "type": "object",
+      "required": ["headline"],
+      "description": "一个由你提出的议题。只有 headline 是必填；其余按你实际想说的内容填。全页 6 项以内、总字数约 1,600 字以内才能放进一张 A4。",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$", "description": "可选稳定短标识（英文小写加连字符），仅用于调试定位。" },
+        "tag": { "type": "string", "description": "可选短标签（≤8 字），显示在议题卡右上角，如“优先处理”“放心项”“调用习惯”。" },
+        "title": { "type": "string", "description": "可选议题名（≤12 字），你自拟，如“钱在哪”“工具卫生”。" },
+        "headline": { "type": "string", "minLength": 1, "description": "必填：这一项的判断（一句话），不要只写“有问题/正常”。" },
+        "intro": { "type": "string", "description": "可选正文：事实、数字、机制、对习惯的含义。可以用 1–3 句话或几个短句。" },
+        "stats": {
+          "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/stat" },
+          "description": "可选：1–4 个数字条，横向排在正文下。"
+        },
+        "cases": {
+          "type": "array", "maxItems": 3,
+          "description": "可选：0–3 个具体会话案例。",
+          "items": {
+            "type": "object",
+            "required": ["title", "detail"],
+            "properties": {
+              "ref": { "type": "string", "pattern": "^S[1-9][0-9]*$" },
+              "title": { "type": "string", "minLength": 1, "description": "案例标题（≤28 字）。" },
+              "detail": { "type": "string", "minLength": 1, "description": "事实 + 量化 + 对习惯的含义；不要编造引语。" },
+              "better": { "type": "string", "description": "可选：改写示范或该怎么做。" }
+            }
+          }
+        },
+        "actions": { "type": "array", "maxItems": 3, "items": { "type": "string", "minLength": 1 }, "description": "可选：1–3 条可执行动作，显示为 → 列表。" },
+        "action": { "type": "string", "description": "可选：一句“下个周期 →”收尾动作，显示为强调条。" },
+        "note": { "type": "string", "description": "可选：小字注记（口径、限制、证据来源）。" },
+        "metrics": {
+          "type": "array", "maxItems": 4, "items": { "enum": ["ctx.over15", "ctx.over32", "ctx.over64", "ctx.peak", "cache.hit", "cache.read", "health.failedTools", "health.turnErrors", "health.headerChanges", "tools.write", "tools.output", "tools.edit", "tools.ask", "model.paid"] },
+          "description": "可选：命名的硬指标 token；目前仅在数据层保留，页面不单独渲染（用 stats 展示强调数字）。"
+        }
+      }
+    },
+    "legacyContextAudit": {
+      "type": "object",
+      "description": "【v1 旧结构，仍兼容但不推荐】请改用 economics.context。",
+      "required": ["headline", "diagnosis"],
+      "properties": {
+        "headline": { "type": "string", "minLength": 1 },
+        "diagnosis": { "type": "string", "minLength": 1 },
+        "cutPoints": {
+          "type": "array", "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["node", "why", "newChatPrompt"],
+            "properties": {
+              "ref": { "type": "string", "pattern": "^S[1-9][0-9]*$" },
+              "node": { "type": "string", "minLength": 1 },
+              "why": { "type": "string", "minLength": 1 },
+              "newChatPrompt": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "legacyAudit": {
+      "type": "object",
+      "description": "【v1 旧结构，仍兼容但不推荐】四个固定主题槽位；v2 请把有证据支撑的内容改写为 economics.practices 的自主议题。",
+      "required": ["verdict"],
+      "properties": {
+        "verdict": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "string" },
+        "cases": {
+          "type": "array", "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["title", "detail"],
+            "properties": {
+              "ref": { "type": "string", "pattern": "^S[1-9][0-9]*$" },
+              "title": { "type": "string", "minLength": 1 },
+              "detail": { "type": "string", "minLength": 1 },
+              "better": { "type": "string" }
+            }
+          }
+        },
+        "advice": { "type": "array", "maxItems": 3, "items": { "type": "string" } },
+        "action": { "type": "string" }
+      }
+    }
+  }
+}
